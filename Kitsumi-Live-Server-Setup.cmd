@@ -158,6 +158,7 @@ try {
   $uv = if ($env:KITSUMI_UV) { $env:KITSUMI_UV } else { Join-Path $dir 'uv\uv.exe' }   # another uv: for tests
   $env:UV_CACHE_DIR = Join-Path $dir 'cache'             # downloads stay in the chosen folder, not on C:
   $env:UV_PYTHON_INSTALL_DIR = Join-Path $dir 'python'
+  $env:UV_PYTHON_INSTALL_REGISTRY = '0'; $env:UV_PYTHON_INSTALL_BIN = '0'   # no registry entry, no python.exe in the user folder
   $py = Join-Path $dir 'venv\Scripts\python.exe'
   Run-Step "Installing Python $PY_VER into the folder" { & $uv venv (Join-Path $dir 'venv') --python $PY_VER --managed-python --allow-existing }
   $pkgs = if ($nvidia) { $PINS + $GPU_PINS } else { $PINS }
@@ -165,6 +166,7 @@ try {
   Remove-Item $env:UV_CACHE_DIR -Recurse -Force -ErrorAction SilentlyContinue
   # the chosen models now, so the first start is quick; one that fails here is downloaded on its first use instead
   $env:PYTHONUTF8 = '1'; $env:KITSUMI_MODELS = Join-Path $dir 'models'
+  $env:HF_HOME = Join-Path $dir 'models\downloader'   # the downloader's own small files, else in the user folder on C:
   foreach ($m in $models) {
     Write-Host "`n== Downloading the speech model $m" -ForegroundColor Cyan
     $env:KITSUMI_M = $m
@@ -173,7 +175,7 @@ try {
   }
 
   $start = Join-Path $dir 'Start Kitsumi live server.cmd'
-  [IO.File]::WriteAllText($start, "@echo off`r`ntitle Kitsumi live server`r`nrem In Kitsumi: Local - Live generate on this page - Your own server, address http://localhost:8000/v1, no key.`r`nset PYTHONUTF8=1`r`nset `"WHISPER_MODELS=%~dp0models`"`r`n`"%~dp0venv\Scripts\python.exe`" `"%~dp0whisper_server.py`" $model`r`nrem -1 = ended by the Stop file: the window closes by itself; after anything else it stays, so the message can be read`r`nif not %errorlevel%==-1 pause`r`n", [Text.Encoding]::ASCII)
+  [IO.File]::WriteAllText($start, "@echo off`r`ntitle Kitsumi live server`r`nrem In Kitsumi: Local - Live generate on this page - Your own server, address http://localhost:8000/v1, no key.`r`nset PYTHONUTF8=1`r`nset `"WHISPER_MODELS=%~dp0models`"`r`nset `"HF_HOME=%~dp0models\downloader`"`r`n`"%~dp0venv\Scripts\python.exe`" `"%~dp0whisper_server.py`" $model`r`nrem -1 = ended by the Stop file: the window closes by itself; after anything else it stays, so the message can be read`r`nif not %errorlevel%==-1 pause`r`n", [Text.Encoding]::ASCII)
   if ($shortcut) {
     foreach ($n in 'Kitsumi live server', 'Stop Kitsumi live server') {
       $lnk = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path ([Environment]::GetFolderPath('Desktop')) "$n.lnk"))
