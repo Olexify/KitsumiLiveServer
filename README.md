@@ -12,6 +12,16 @@ Nothing leaves your computer. The sound goes from your browser to this program a
 3. Choose the folder and the languages you will use, press **Install** and wait. Python and the speech library are downloaded into that one folder
    (about 3 GB plus 1.5 GB for each model with an NVIDIA graphics card, about 1.5 GB without). Nothing else on the computer is changed.
 4. Start it with the **Kitsumi live server** shortcut on the desktop, then go to **Connect Kitsumi** below.
+5. When you are done, use the **Stop Kitsumi live server** shortcut, or close its window. It does not start with Windows.
+
+![The setup window: the folder, the languages and the Install button](pictures/setup.png)
+
+This is the server running. It is ready when the address shows:
+
+![The server's window with the address http://localhost:8000/v1](pictures/running.png)
+
+Without the desktop shortcuts, both files are in the folder you chose: `Start Kitsumi live server.cmd` and
+`Stop Kitsumi live server.cmd`.
 
 To remove it, run the setup again and press **Remove it from here**, or delete the folder and the shortcut. The setup is new: if it stops, tell us on
 [Discord](https://discord.gg/UpmNHxT7PF) what it said. The source is at
@@ -59,9 +69,11 @@ graphics card or the processor. Leave the window open while you watch; Ctrl+C st
 ## Connect Kitsumi
 
 1. Open a page with a video and open Kitsumi.
-2. Search tab -> Local -> **Live generate on this page**.
-3. Service: **Your own server**. Address: `http://localhost:8000/v1`. Leave the key empty.
-4. Press start and play the video. Lines appear about a second after they are said.
+2. Watch tab -> **Local file** -> **Live subtitles from the video's sound**.
+3. Who listens: **Your own computer**. The address `http://localhost:8000/v1` is filled in already. Leave the key empty.
+4. Press **Live generate on this page** and play the video.
+
+![The live subtitles panel in Kitsumi](pictures/kitsumi-panel.png)
 
 Kitsumi sends the language you are learning, so set that first.
 

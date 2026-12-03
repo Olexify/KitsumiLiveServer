@@ -15,7 +15,7 @@ exit /b %KERR%
 #   1. writes whisper_server.py (the text at the end of this file)
 #   2. downloads uv (a Python installer, github.com/astral-sh/uv) at a fixed version and checks its SHA-256
 #   3. uv downloads Python and the speech library (fixed versions, from GitHub and PyPI) into the folder
-#   4. writes "Start Kitsumi live server.cmd" (+ a desktop shortcut if you leave the box ticked)
+#   4. writes "Start Kitsumi live server.cmd" and "Stop Kitsumi live server.cmd" (+ desktop shortcuts if you leave the box ticked)
 # Nothing is added to PATH, the registry or Windows start-up. No administrator rights.
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
@@ -35,17 +35,31 @@ if ($env:KITSUMI_NO_GPU) { $nvidia = $false }
 $JA_MODEL = 'kotoba-tech/kotoba-whisper-v2.0-faster'
 $need = if ($nvidia) { '3 GB plus the models' } else { 'about 1.5 GB' }
 
+# Writes the Stop file and runs it: it ends only the server of its own folder (also before an update or a removal, which need its files free).
+function Stop-Server($dir) {
+  $f = Join-Path $dir 'Stop Kitsumi live server.cmd'
+  [IO.File]::WriteAllText($f, (@'
+@echo off
+set "KDIR=%~dp0"
+powershell -NoProfile -Command "$p = @(Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'python.exe' -and $_.CommandLine -and $_.CommandLine.ToLower().Contains(($env:KDIR + 'whisper_server.py').ToLower()) }); $p | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }; if ($p) { 'The Kitsumi live server is stopped.' } else { 'The Kitsumi live server was not running.' }; Start-Sleep 2"
+'@ -replace "`r?`n", "`r`n") + "`r`n", [Text.Encoding]::ASCII)
+  & $f | Out-Host
+}
+
 # Removes an installation: only the things this setup put there, and the folder itself when nothing else is left in it.
 function Remove-Install($dir, [bool]$ask) {
   if (-not (Test-Path (Join-Path $dir 'whisper_server.py'))) { throw "There is no Kitsumi live server in '$dir'." }
-  if ($ask -and [Windows.Forms.MessageBox]::Show("Remove the Kitsumi live server from`r`n$dir`r`n`r`nPython, the speech library and the downloaded models in that folder are deleted. Close its window first if it is running.", 'Kitsumi live server', 'OKCancel', 'Warning') -ne 'OK') { return $false }
-  foreach ($n in 'venv', 'python', 'uv', 'cache', 'models', 'uv.zip', 'whisper_server.py', 'kitsumi.ico', 'Start Kitsumi live server.cmd', '__pycache__') {
+  if ($ask -and [Windows.Forms.MessageBox]::Show("Remove the Kitsumi live server from`r`n$dir`r`n`r`nPython, the speech library and the downloaded models in that folder are deleted. If it is running, it is stopped first.", 'Kitsumi live server', 'OKCancel', 'Warning') -ne 'OK') { return $false }
+  Stop-Server $dir
+  foreach ($n in 'venv', 'python', 'uv', 'cache', 'models', 'uv.zip', 'whisper_server.py', 'kitsumi.ico', 'Start Kitsumi live server.cmd', 'Stop Kitsumi live server.cmd', '__pycache__') {
     $p = Join-Path $dir $n
     if (Test-Path $p) { Remove-Item $p -Recurse -Force }
   }
   if (-not (Get-ChildItem $dir -Force)) { Remove-Item $dir -Force }
-  $lnk = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Kitsumi live server.lnk'
-  if (Test-Path $lnk) { try { if ((New-Object -ComObject WScript.Shell).CreateShortcut($lnk).TargetPath -like "$dir*") { Remove-Item $lnk -Force } } catch {} }
+  foreach ($n in 'Kitsumi live server.lnk', 'Stop Kitsumi live server.lnk') {
+    $lnk = Join-Path ([Environment]::GetFolderPath('Desktop')) $n
+    if (Test-Path $lnk) { try { if ((New-Object -ComObject WScript.Shell).CreateShortcut($lnk).TargetPath -like "$dir*") { Remove-Item $lnk -Force } } catch {} }
+  }
   $true
 }
 
@@ -63,7 +77,7 @@ function New-SetupForm {
   $null = & $add Label @{ Location = '16,222'; Size = '508,18'; Text = 'Languages you will use it for:' }
   $ja = & $add CheckBox @{ Location = '18,242'; Size = '500,22'; Text = 'Japanese - the Japanese-only model, the most accurate for Japanese (1.5 GB)'; Checked = $nvidia; Enabled = $nvidia; Name = 'ja' }
   $other = & $add CheckBox @{ Location = '18,266'; Size = '500,22'; Text = $(if ($nvidia) { 'Other languages - the general model (1.6 GB)' } else { 'Every language - the small model (0.5 GB); the others need an NVIDIA graphics card' }); Checked = $true; Enabled = $nvidia; Name = 'other' }
-  $null = & $add CheckBox @{ Location = '18,298'; Size = '400,22'; Text = 'Put a shortcut on the desktop'; Checked = $true; Name = 'shortcut' }
+  $null = & $add CheckBox @{ Location = '18,298'; Size = '400,22'; Text = 'Put Start and Stop shortcuts on the desktop'; Checked = $true; Name = 'shortcut' }
   # the licences, seen before anything is installed (the links open the two documents)
   $lic = & $add LinkLabel @{ Location = '16,326'; Size = '508,36'; Text = "By installing you accept the Kitsumi Live Server licence and the licences of the software it downloads (for an NVIDIA graphics card: NVIDIA's own terms for its libraries)." }
   $u1 = 'https://github.com/Olexify/KitsumiLiveServer/blob/main/LICENSE'; $u2 = 'https://github.com/Olexify/KitsumiLiveServer/blob/main/THIRD-PARTY-NOTICES.md'
@@ -75,12 +89,12 @@ function New-SetupForm {
   $cancel = & $add Button @{ Location = '436,376'; Size = '88,28'; Text = 'Cancel'; DialogResult = 'Cancel' }
   $f.AcceptButton = $ok; $f.CancelButton = $cancel
   # Remove shows only where an installation is; with one there, Install reads "Update"
-  $sync = { $has = Test-Path (Join-Path $path.Text.Trim().Trim('"') 'whisper_server.py'); $remove.Visible = $has; $ok.Text = $(if ($has) { 'Update' } else { 'Install' }) }
+  $sync = { $has = Test-Path (Join-Path $path.Text.Trim().Trim('"') 'whisper_server.py'); $remove.Visible = $has; $ok.Text = $(if ($has) { 'Update' } else { 'Install' }) }.GetNewClosure()   # the handlers run after this function has returned: without a closure $path is gone
   $path.Add_TextChanged($sync); & $sync
   $browse.Add_Click({
     $d = New-Object Windows.Forms.FolderBrowserDialog -Property @{ Description = 'A folder named KitsumiLiveServer is made inside the one you pick.'; ShowNewFolderButton = $true }
     if ($d.ShowDialog() -eq 'OK') { $path.Text = Join-Path $d.SelectedPath 'KitsumiLiveServer' }
-  })
+  }.GetNewClosure())
   $f
 }
 
@@ -125,6 +139,7 @@ try {
   if ($freeGB -lt $needGB) { throw "Not enough room on that drive: $freeGB GB free, about $needGB GB needed. Choose a folder on another drive." }
   Write-Host "Installing into $dir"
 
+  Stop-Server $dir
   [IO.File]::WriteAllText((Join-Path $dir 'whisper_server.py'), $KPY)
   $ico = Join-Path $dir 'kitsumi.ico'   # Kitsumi's icon, for the shortcut
   try { [IO.File]::WriteAllBytes($ico, [Convert]::FromBase64String($KICO.Trim())) } catch { $ico = '' }
@@ -158,14 +173,17 @@ try {
   }
 
   $start = Join-Path $dir 'Start Kitsumi live server.cmd'
-  [IO.File]::WriteAllText($start, "@echo off`r`ntitle Kitsumi live server`r`nrem In Kitsumi: Local - Live generate on this page - Your own server, address http://localhost:8000/v1, no key.`r`nset PYTHONUTF8=1`r`nset `"WHISPER_MODELS=%~dp0models`"`r`n`"%~dp0venv\Scripts\python.exe`" `"%~dp0whisper_server.py`" $model`r`npause`r`n", [Text.Encoding]::ASCII)
+  [IO.File]::WriteAllText($start, "@echo off`r`ntitle Kitsumi live server`r`nrem In Kitsumi: Local - Live generate on this page - Your own server, address http://localhost:8000/v1, no key.`r`nset PYTHONUTF8=1`r`nset `"WHISPER_MODELS=%~dp0models`"`r`n`"%~dp0venv\Scripts\python.exe`" `"%~dp0whisper_server.py`" $model`r`nrem -1 = ended by the Stop file: the window closes by itself; after anything else it stays, so the message can be read`r`nif not %errorlevel%==-1 pause`r`n", [Text.Encoding]::ASCII)
   if ($shortcut) {
-    $lnk = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path ([Environment]::GetFolderPath('Desktop')) 'Kitsumi live server.lnk'))
-    $lnk.TargetPath = $start; $lnk.WorkingDirectory = $dir
-    if ($ico) { $lnk.IconLocation = "$ico,0" }
-    $lnk.Save()
+    foreach ($n in 'Kitsumi live server', 'Stop Kitsumi live server') {
+      $lnk = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path ([Environment]::GetFolderPath('Desktop')) "$n.lnk"))
+      $lnk.TargetPath = if ($n -like 'Stop*') { Join-Path $dir "$n.cmd" } else { $start }
+      $lnk.WorkingDirectory = $dir
+      if ($ico) { $lnk.IconLocation = "$ico,0" }
+      $lnk.Save()
+    }
   }
-  Write-Host "`nDone. Start it with: $start" -ForegroundColor Green
+  Write-Host "`nDone. Start it with: $start`nStop it with 'Stop Kitsumi live server.cmd' beside it, or close its window." -ForegroundColor Green
   if (-not $env:KITSUMI_DIR) {
     $go = [Windows.Forms.MessageBox]::Show("Installed.`r`n`r`nStart it now?`r`n`r`nThen in Kitsumi: Local - Live generate on this page - Your own server, address http://localhost:8000/v1, key empty.", 'Kitsumi live server', 'YesNo', 'Information')
     if ($go -eq 'Yes') { Start-Process $start -WorkingDirectory $dir }
@@ -173,7 +191,7 @@ try {
   exit 0
 } catch {
   Write-Host "`nSetup stopped: $($_.Exception.Message)" -ForegroundColor Red
-  if (-not $env:KITSUMI_DIR) { $null = [Windows.Forms.MessageBox]::Show("Setup stopped:`r`n$($_.Exception.Message)`r`n`r`nNothing outside the chosen folder was changed. You can run the setup again - it continues in the same folder.`r`nHelp: discord.gg/UpmNHxT7PF", 'Kitsumi live server', 'OK', 'Error') }
+  if (-not $env:KITSUMI_DIR) { $null = [Windows.Forms.MessageBox]::Show("Setup stopped:`r`n$($_.Exception.Message)`r`n`r`nThe black window behind this one says why (often: no internet, or a firewall or antivirus blocked the download).`r`n`r`nNothing outside the chosen folder was changed. You can run the setup again - it continues in the same folder.`r`nHelp: discord.gg/UpmNHxT7PF", 'Kitsumi live server', 'OK', 'Error') }
   exit 1
 }
 ::KITSUMI-ICO::
