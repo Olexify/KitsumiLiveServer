@@ -12,7 +12,7 @@ Nothing leaves your computer. The sound goes from your browser to this program a
 3. Choose the folder and the languages you will use, press **Install** and wait. Python and the speech library are downloaded into that one folder
    (about 3 GB plus 1.5 GB for each model with an NVIDIA graphics card, about 1.5 GB without). Nothing else on the computer is changed.
 4. Start it with the **Kitsumi live server** shortcut on the desktop, then go to **Connect Kitsumi** below.
-5. When you are done, use the **Stop Kitsumi live server** shortcut, or close its window. It does not start with Windows.
+5. When you are done, open the same shortcut again: it stops the server. Closing its window works too. Only one server runs at a time, and it does not start with Windows.
 
 ![The setup window: the folder, the languages and the Install button](pictures/setup.png)
 
@@ -20,8 +20,7 @@ This is the server running. It is ready when the address shows:
 
 ![The server's window with the address http://localhost:8000/v1](pictures/running.png)
 
-Without the desktop shortcuts, both files are in the folder you chose: `Start Kitsumi live server.cmd` and
-`Stop Kitsumi live server.cmd`.
+Without the desktop shortcut, open `Start Kitsumi live server.cmd` in the folder you chose: once to start, once more to stop.
 
 To remove it, run the setup again and press **Remove it from here**, or delete the folder and the shortcut. The setup is new: if it stops, tell us on
 [Discord](https://discord.gg/UpmNHxT7PF) what it said. The source is at
@@ -118,7 +117,7 @@ has mistakes, and the words in it belong to the people who made the show.
   the two packages from step 3 and update the card's driver. On Linux the folders of those packages must also
   be on `LD_LIBRARY_PATH` (see the faster-whisper page).
 - **Lines are slow or late**: use a smaller model, or in Kitsumi set the pace to "In bigger pieces".
-- **Port 8000 is taken**: start with another port (`python whisper_server.py large-v3-turbo 8123`) and use it
+- **Port 8000 is taken**: a server already runs (only one can), or another program uses that port. For another program, start with another port (`python whisper_server.py large-v3-turbo 8123`) and use it
   in the address.
 - **A server on another computer** (a home server, a rented graphics card): on its own the server answers only
   on `localhost`. To reach it from elsewhere, start it with a key of your choice (16+ random characters) in `KITSUMI_KEY`

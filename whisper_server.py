@@ -19,6 +19,21 @@ for d in glob.glob(os.path.join(sys.prefix, "Lib", "site-packages", "nvidia", "*
     os.add_dll_directory(d)
     os.environ["PATH"] = d + os.pathsep + os.environ["PATH"]
 
+PORT = int(sys.argv[2]) if len(sys.argv) > 2 else 8000
+
+
+class Server(HTTPServer):
+    allow_reuse_address = os.name != "nt"  # on Windows "reuse" lets a second server share the port unnoticed
+
+
+# The port is taken before the model is loaded: a second copy ends here at once, with nothing in memory. It starts to
+# answer at the end of this file, when the model is ready.
+server = Server(("127.0.0.1", PORT), BaseHTTPRequestHandler, bind_and_activate=False)
+try:
+    server.server_bind()
+except OSError:
+    sys.exit(f"Port {PORT} is taken: the Kitsumi live server already runs, or another program uses it. Only one can run at a time - this one ends.")
+
 from faster_whisper import WhisperModel
 from faster_whisper.utils import download_model
 
@@ -26,7 +41,6 @@ from faster_whisper.utils import download_model
 # Japanese gets the Japanese-only model (better on Japanese; graphics card only - it is too heavy for a processor),
 # everything else the general one. One model is in memory at a time, swapped when the language changes.
 FIXED = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] != "auto" else ""
-PORT = int(sys.argv[2]) if len(sys.argv) > 2 else 8000
 ROOT = os.environ.get("WHISPER_MODELS") or None
 JA_MODEL = "kotoba-tech/kotoba-whisper-v2.0-faster"
 # Behind a tunnel the address is the tunnel's, not localhost: with a key set, the key decides instead of the address.
@@ -163,4 +177,6 @@ class H(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     print(f"Kitsumi whisper server: http://localhost:{PORT}/v1  model {MODEL if FIXED or DEVICE != "graphics card" else MODEL + " (Japanese: " + JA_MODEL + ")"} on the {DEVICE}  (Ctrl+C stops it)" + ("  - key required (KITSUMI_KEY)" if KEY else ""), flush=True)
-    HTTPServer(("127.0.0.1", PORT), H).serve_forever()  # one request at a time: the GPU does one anyway
+    server.RequestHandlerClass = H
+    server.server_activate()
+    server.serve_forever()  # one request at a time: the GPU does one anyway
