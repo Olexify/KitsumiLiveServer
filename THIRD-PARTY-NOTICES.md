@@ -4,7 +4,7 @@ Nothing in this list is included in this repository. The setup file (or you, fol
 downloads each item to your computer from its own publisher, and each keeps its own licence.
 Kitsumi Live Server's own licence (LICENSE) does not apply to any of them.
 
-## Downloaded by the setup file
+## Downloaded by the setup files (Windows; Linux and Mac)
 
 | What | Publisher | Licence | Downloaded from |
 | :--- | :--- | :--- | :--- |

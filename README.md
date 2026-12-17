@@ -29,6 +29,27 @@ To remove it, run the setup again and press **Remove it**, or delete the folder 
 [Discord](https://discord.gg/UpmNHxT7PF) what it said. The source is at
 [github.com/Olexify/KitsumiLiveServer](https://github.com/Olexify/KitsumiLiveServer).
 
+## The easy way (Linux and Mac)
+
+For Linux (x86_64 or arm64) and Macs with an Apple chip (macOS 14 or newer). There is no window here: the setup and the server run in a terminal.
+
+New in 1.9. Tested on Linux without a graphics card; not yet tested on a Mac or on Linux with an NVIDIA card. If something goes wrong there, please open an issue.
+
+1. Download `Kitsumi-Live-Server-Setup.sh` from [the release page](https://github.com/Olexify/KitsumiLiveServer/releases/latest).
+   It is plain text: open it in any editor to read everything it does.
+2. Open a terminal in the folder it was saved to and run:
+
+```
+sh Kitsumi-Live-Server-Setup.sh
+```
+
+3. Everything goes into one folder, `KitsumiLiveServer` in your home folder (about 1.5 GB, or 5 GB on Linux with an NVIDIA graphics card).
+   For another place, write the folder after the file name. No administrator rights are needed.
+4. Start the server with the command the setup shows at the end. On a Mac you can also double-click `Start Kitsumi live server.command` in that folder.
+5. When it says `http://localhost:8000/v1`, go to **Connect Kitsumi** below. Ctrl+C, or closing the terminal, stops it.
+
+On a Mac the processor does the listening, with the `small` model. To remove it all, delete the folder.
+
 ## By hand (Windows, Mac, Linux)
 
 ### What you need
