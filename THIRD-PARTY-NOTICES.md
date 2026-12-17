@@ -34,6 +34,7 @@ server then runs on the processor.
 | Model | Publisher | Licence | Downloaded from |
 | :--- | :--- | :--- | :--- |
 | large-v3-turbo (`mobiuslabsgmbh/faster-whisper-large-v3-turbo`, a conversion of OpenAI's Whisper large-v3-turbo) | OpenAI; converted by Mobius Labs | MIT | huggingface.co |
+| large-v3 (`Systran/faster-whisper-large-v3`, a conversion of OpenAI's Whisper large-v3; only when you install it in the app) | OpenAI; converted by SYSTRAN | MIT | huggingface.co |
 | small (`Systran/faster-whisper-small`, a conversion of OpenAI's Whisper small) | OpenAI; converted by SYSTRAN | MIT | huggingface.co |
 | `kotoba-tech/kotoba-whisper-v2.0-faster` (for Japanese, with an NVIDIA graphics card) | Kotoba Technologies | MIT | huggingface.co |
 

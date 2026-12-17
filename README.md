@@ -11,18 +11,21 @@ Nothing leaves your computer. The sound goes from your browser to this program a
    The file is plain text: right-click it and choose Edit to read everything it does.
 3. Choose the folder and the languages you will use, press **Install** and wait. Python and the speech library are downloaded into that one folder
    (about 3 GB plus 1.5 GB for each model with an NVIDIA graphics card, about 1.5 GB without). Nothing else on the computer is changed.
-4. Start it with the **Kitsumi live server** shortcut on the desktop, then go to **Connect Kitsumi** below.
-5. When you are done, open the same shortcut again: it stops the server. Closing its window works too. Only one server runs at a time, and it does not start with Windows.
+4. Open **Kitsumi Live Server** on the desktop. When its window says **Ready**, go to **Connect Kitsumi** below.
+5. When you are done, close its window, or open the same icon again: both stop the server. Only one server runs at a time, and it does not start with Windows.
 
 ![The setup window: the folder, the languages and the Install button](pictures/setup.png)
 
-This is the server running. It is ready when the address shows:
+The window shows what the server does:
 
-![The server's window with the address http://localhost:8000/v1](pictures/running.png)
+![The server's window: Ready, the address, the list of speech models](pictures/app-window.png)
 
-Without the desktop shortcut, open `Start Kitsumi live server.cmd` in the folder you chose: once to start, once more to stop.
+Under **Speech models** you install, choose and remove models at any time, and see the folder they are kept in. **Automatic** picks the right one by language.
 
-To remove it, run the setup again and press **Remove it from here**, or delete the folder and the shortcut. The setup is new: if it stops, tell us on
+Without the desktop icon, open `Kitsumi Live Server.exe` in the folder you chose. The setup makes it on your computer from the text in the setup file, with
+Windows' own compiler. Where that is not allowed, `Start Kitsumi live server.cmd` does the same in a terminal.
+
+To remove it, run the setup again and press **Remove it**, or delete the folder and the shortcut. The setup is new: if it stops, tell us on
 [Discord](https://discord.gg/UpmNHxT7PF) what it said. The source is at
 [github.com/Olexify/KitsumiLiveServer](https://github.com/Olexify/KitsumiLiveServer).
 
@@ -89,8 +92,8 @@ One model is in memory at a time; changing the language takes a few seconds once
 downloaded yet is fetched on its first use, and the other one answers until it is there.
 Without a graphics card every language uses `small` (0.5 GB): the bigger models are too slow on a processor.
 
-The Windows setup asks which languages you will use and downloads only those models. Run it again to
-change the choice, or press **Remove it from here** in its window to delete the installation.
+In the Windows app you change this under **Speech models**. It also offers `large-v3` (3 GB, every language, fewer mistakes but slower;
+for a graphics card with 6 GB or more).
 
 To use one model for everything, name it after the file name (the port can follow):
 
